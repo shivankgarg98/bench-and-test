@@ -103,6 +103,26 @@ The defaults sweep orders `{0, 2, 4, 6, 7, 8, 9}` over directions
 system; replace with the topology of your machine via
 `DIRECTIONS="..."`).
 
+## Driver tunables (env vars)
+
+`bench-folio-copy.sh` reads its parameters from environment variables
+so an A/B comparison only differs by which kernel is booted:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ORDERS` | `0 2 4 6 7 8 9` | Folio orders to sweep.  `0` = base 4 KB page, `9` = 2 MB folio. |
+| `DIRECTIONS` | `0:0 0:1 0:2 2:0` | Space-separated `src:dst` NUMA pairs.  Replace `2:` with whichever node id is your CXL.mem (or another DRAM node) on this machine. |
+| `REPEATS` | `10` | Repetitions per cell.  Mean / stdev / `!` noise-flag in the parser tables come from this. |
+| `PIN_CPU` | `auto` | CPU id for `taskset -c`.  `auto` resolves to the first CPU on the source node — closest possible bench thread to where the source folio lives.  Set to a specific CPU (e.g. an isolcpu) for the lowest-noise configuration. |
+| `KDIR` | `/lib/modules/$(uname -r)/build` | (`make` only) Kernel source tree to build the module against. |
+
+## Module debugfs knobs (advanced)
+
+For one-off probing without using the driver script, the module
+exposes `/sys/kernel/debug/folio_copy_ab/` directly.  See the table in
+the "debugfs interface" section above for `bytes_total`, `flush`,
+`warmup`, `max_iters`, `copy_fn`, etc., and pipe `cat run` to a file.
+
 ## Reproducing the upstream-submission numbers
 
 The numbers cited in the patch and cover letter were produced with:

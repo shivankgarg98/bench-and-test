@@ -384,10 +384,12 @@ DEFINE_SHOW_ATTRIBUTE(bench_run);
 
 /*
  * Selftest: happy-path correctness of folio_mc_copy() and folio_copy()
- * across all online NUMA directions and folio orders 0..9. Any
- * non-zero return from folio_mc_copy() (which would indicate a
- * spurious -EHWPOISON propagation) or a corrupted byte in the
- * destination fails the test. No-op on !MMU / non-NUMA systems.
+ * across all online NUMA directions and a representative subset of
+ * folio orders ({0, 4, 8, 9}, i.e. base / 64 KB / 1 MB / 2 MB on a
+ * 4 KB-base-page system). Any non-zero return from folio_mc_copy()
+ * (which would indicate a spurious -EHWPOISON propagation) or a
+ * corrupted byte in the destination fails the test. No-op on !MMU /
+ * non-NUMA systems.
  *
  * True MCE injection is out of scope: hardware ECC errors cannot be
  * produced in software, and the MCE exception-table contract of the
@@ -502,7 +504,8 @@ static int bench_selftest_show(struct seq_file *s, void *unused)
 		 "Note: this selftest checks happy-path correctness of\n"
 		 "folio_mc_copy() and folio_copy() - destination contents\n"
 		 "match source across all online (src,dst) NUMA pairs and\n"
-		 "orders 0..9. True MCE injection is out of scope.\n\n");
+		 "orders {0,4,8,9} (4K base / 64K / 1M / 2M on a 4 KB-base-\n"
+		 "page system). True MCE injection is out of scope.\n\n");
 
 	selftest_all(&c);
 

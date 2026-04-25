@@ -19,9 +19,32 @@ sudo ./bench-prep.sh 4         # use CPU 4 as the bench CPU
 The script prints a verification summary at the end (frequency,
 governor, watchdog state, etc.) so you can confirm it worked.
 
+`bench-prep.sh` is purely a runtime configuration: nothing it does
+survives a reboot.  Re-run it on every boot before benchmarking.
+
 If you also want to apply the boot-cmdline tunings, follow the
 instructions in `kernel-cmdline-quiet.txt`, reboot, and then run
 `bench-prep.sh` after every reboot.
+
+## Tunables
+
+`bench-prep.sh` is a positional-argument script:
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `bench-cpu` | `4` | The CPU id the bench thread will be pinned to.  IRQs are steered off this CPU, frequency-pinned to performance, etc. Pass the same value as `PIN_CPU=` to the bench drivers. |
+| `sibling-cpu` | _unset_ | Optional second positional argument.  When set, that CPU is offlined (its SMT sibling, in practice) so `bench-cpu` has the physical core to itself.  If you boot with `nosmt=force` (recommended) you don't need this. |
+
+Examples:
+
+```sh
+sudo ./bench-prep.sh 4              # bench on cpu4
+sudo ./bench-prep.sh 4 100          # bench on cpu4, offline sibling cpu100
+```
+
+The matching boot-cmdline `isolcpus=...,nohz_full=...,rcu_nocbs=...`
+fields in `kernel-cmdline-quiet.txt` should reference the same CPU id
+or all the runtime quiescing is wasted.
 
 ## Effect on benchmark variance
 

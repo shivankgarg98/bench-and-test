@@ -59,6 +59,19 @@ python3 ./parse-migrate-mthp.py \
         results/migrate_mthp_<patched>.log
 ```
 
+## Driver tunables (env vars)
+
+| Variable | Default | Used by | Meaning |
+|---|---|---|---|
+| `PIN_CPU` | `auto` (first CPU on src node) | both | CPU id for `taskset -c`.  Pin the bench thread close to where the source folios live; set to a specific isolcpu for the lowest-noise runs. |
+| `DIRECTIONS` | `0:1 1:0 0:2 2:0` | both | Space-separated `src:dst` NUMA pairs.  Override with your machine's topology. |
+| `REPEATS` | `10` | both | Reps per cell.  Mean / stdev / `!` noise-flag come from this. |
+| `NUM_PAGES` | `512` | hugetlb | Number of 2 MB hugetlb pages migrated per run.  Default is 1 GiB of payload. |
+| `RESERVE_PER_NODE` | `4 * NUM_PAGES` | hugetlb | Hugepages reserved per node before the run.  Larger than `NUM_PAGES` to absorb fragmentation. |
+| `ORDERS` | `2 3 4 5 6 7 8 9` | mTHP | mTHP orders to sweep.  Order N == 4 KB << N (16 KB .. 2 MB on a 4 KB-base-page kernel). |
+| `TOTAL_MB` | `1024` | mTHP | Total bytes to migrate per cell.  `page_count = TOTAL_MB / pagesize`. |
+| `TOOL` / `SET_MTHP` | (in this directory) | both | Override the location of the userspace tool / set-mthp.sh helper. |
+
 ## Common gotchas
 
 * **Hugetlb pages must be reserved before mmap.**
