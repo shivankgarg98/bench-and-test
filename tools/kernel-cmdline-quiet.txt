@@ -1,0 +1,52 @@
+# Recommended boot-cmdline additions for low-variance benchmarking.
+#
+# Append the cmdline below to GRUB_CMDLINE_LINUX (or
+# GRUB_CMDLINE_LINUX_DEFAULT) in /etc/default/grub, then run
+# update-grub (or grub2-mkconfig -o /boot/grub2/grub.cfg) and reboot.
+# Or pass it directly on a kexec --append="...".
+#
+# The CPU number used in isolcpus / nohz_full / rcu_nocbs is the
+# "bench CPU" that bench-prep.sh and the bench drivers will pin to.
+# Pick a CPU on the source NUMA node (e.g. node 0), away from CPU 0
+# where most boot-time IRQs land.  If you change it here, also pass
+# the same CPU number to bench-prep.sh and to PIN_CPU= in the bench
+# scripts.
+#
+# Single line (split across lines here for readability) - one CPU
+# example, replace 4 with your chosen CPU:
+
+isolcpus=domain,managed_irq,4 nohz_full=4 rcu_nocbs=4 \
+mitigations=off nosmt=force \
+numa_balancing=disable transparent_hugepage=madvise \
+init_on_alloc=0 init_on_free=0 \
+preempt=none amd_pstate=passive \
+audit=0 nowatchdog nmi_watchdog=0 quiet
+
+# What each flag does:
+#
+#   isolcpus=domain,managed_irq,N  scheduler does not pick CPU N for
+#                                  unrelated tasks; managed-IRQ-using
+#                                  drivers (NVMe, NIC MSI-X) skip it
+#   nohz_full=N                    no scheduler tick on CPU N when one
+#                                  task is running (eliminates HZ jitter)
+#   rcu_nocbs=N                    RCU callbacks processed elsewhere
+#                                  (no rcuo kthread on CPU N)
+#   mitigations=off                disable spectre/retbleed/kpti runtime
+#                                  toggles.  Do NOT use on a production
+#                                  or untrusted machine.
+#   nosmt=force                    SMT off globally - simplest way to
+#                                  avoid sibling interference
+#   numa_balancing=disable         no auto-NUMA migration
+#   transparent_hugepage=madvise   deterministic THP behaviour
+#   init_on_alloc=0 init_on_free=0 no zeroing on alloc/free hot paths
+#   preempt=none                   PREEMPT_DYNAMIC kernels: pick the
+#                                  none variant at boot, hottest path
+#   amd_pstate=passive             AMD systems: governor-controlled
+#                                  frequency, required for the
+#                                  performance governor to actually
+#                                  pin the frequency
+#   audit=0                        disable kernel audit subsystem
+#   nowatchdog nmi_watchdog=0      disable softlockup / hardlockup
+#                                  detectors (these fire periodic
+#                                  timer IRQs)
+#   quiet                          less printk noise during boot
