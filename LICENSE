@@ -1,0 +1,17 @@
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 2, June 1991
+
+ Copyright (C) 1989, 1991 Free Software Foundation, Inc.,
+ 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+This source distribution is licensed under the GNU General Public
+License, version 2.  See the official text at:
+
+    https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+
+Each individual source file is tagged with an SPDX-License-Identifier
+header.  Userspace tools and shell/python helpers are licensed under
+GPL-2.0-only; the kernel module is licensed under GPL-2.0 (matching
+its MODULE_LICENSE("GPL")).

@@ -1,0 +1,29 @@
+# Build artefacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+.*.cmd
+.*.o.cmd
+.tmp_versions/
+Module.symvers
+modules.order
+
+# Userspace binaries (built from .c)
+test-move-measure-hugetlb
+test-page-move-mthp
+
+# Editor and OS noise
+*.swp
+*.swo
+.DS_Store
+
+# Local results / scratch
+results/
+*.log
+
+# Python bytecode
+__pycache__/
+*.pyc
