@@ -111,6 +111,16 @@ nodes_used=$(for d in ${DIRECTIONS}; do
              || echo "${k}=?")
         echo "# ${v}"
     done
+    echo "# --- topology (best-effort) ---"
+    if command -v numactl >/dev/null 2>&1; then
+        numactl -H 2>/dev/null | sed 's/^/# /'
+    else
+        echo "# numactl not available; recording per-node cpulist instead"
+        for nd in /sys/devices/system/node/node[0-9]*; do
+            n=${nd##*/node}
+            echo "# node${n} cpus: $(cat "${nd}/cpulist" 2>/dev/null || echo '?')"
+        done
+    fi
     echo "# --- parameters ---"
     echo "# num_pages: ${NUM_PAGES} (2MB hugetlb; total $((NUM_PAGES * 2)) MB)"
     echo "# repeats: ${REPEATS}"
