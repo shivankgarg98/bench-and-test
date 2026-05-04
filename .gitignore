@@ -14,6 +14,16 @@ modules.order
 # Userspace binaries (built from .c)
 test-move-measure-hugetlb
 test-page-move-mthp
+dcbm-compaction-bench/frag
+dcbm-compaction-bench/hog
+kernel-replication-bench/fork
+kernel-replication-bench/mmap_bench
+kernel-replication-bench/open_close
+kernel-replication-bench/mount_bench
+kernel-replication-bench/kill_bench
+pagetable-tools/dump-page-table
+pagetable-tools/dump-pagetable-pte
+pagetable-tools/fragmentor
 
 # Editor and OS noise
 *.swp

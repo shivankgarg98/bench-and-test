@@ -9,6 +9,8 @@ stdev) numbers.
 |---|---|
 | `bench-prep.sh` | Runtime-only quiescing.  Stops `irqbalance`, freezes CPU frequency, locks the deepest cstate, steers IRQs off the bench CPU, freezes THP sysfs.  Idempotent — safe to re-run. |
 | `kernel-cmdline-quiet.txt` | Recommended grub `GRUB_CMDLINE_LINUX` additions.  CPU isolation, `nohz_full`, `rcu_nocbs`, `mitigations=off`, `nosmt=force`, `preempt=none`, `amd_pstate=passive`. |
+| `set_frequency.sh` | Minimal "governor=performance on every online CPU" helper.  Use when you only want the governor change and not the full bench-prep.sh quiescing. |
+| `topo.sh` | x86-only: print `die_id -> CPU IDs` mapping from `/sys/kernel/debug/x86/topo/cpus/`.  Useful on multi-CCX / multi-CCD AMD systems for picking a `PIN_CPU` that's actually on the LLC you want, since `numactl -H` only knows NUMA nodes. |
 
 ## Quick start
 
@@ -62,6 +64,26 @@ default-distro kernel and one with both the boot cmdline and
 
 The relative speedups between two kernels (the actual measurement
 target) are unchanged — only the noise floor moves.
+
+## set_frequency.sh and topo.sh
+
+```sh
+sudo ./set_frequency.sh                # governor=performance on every CPU
+sudo ./topo.sh                         # x86: print die_id -> CPU mapping
+```
+
+`set_frequency.sh` is the smallest possible "make this CPU benchmark-
+ready" helper: for every online CPU it writes `performance` to
+`scaling_governor` and prints how many it changed.  No IRQ steering,
+no cstate floor, no THP fiddling — pair with `bench-prep.sh` if you
+want the full treatment, or use this alone for a quiet correctness
+run where you don't need sub-1% stdev.
+
+`topo.sh` is for AMD multi-CCX / multi-CCD systems.  `numactl -H`
+shows you the NUMA layout; this script shows the *die* layout inside
+each NUMA node, which is what determines L3 cache locality.  Pick
+PIN_CPU on the same die as the source folio's allocator thread for
+the most cache-friendly micro-bench numbers.
 
 ## Not running these
 

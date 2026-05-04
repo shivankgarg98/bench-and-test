@@ -6,9 +6,10 @@
 # order regardless of the per-size sysfs defaults.
 #
 # Usage:
-#   sudo ./set-mthp.sh <order>      # order is 2..9 (16 KB .. 2 MB)
+#   sudo ./set-mthp.sh <order>      # 0 = disable all mTHP, 2..9 = enable just that size
 #
 # Mapping:
+#   order=0  -> disable every configurable mTHP size (mTHP off)
 #   order=2  -> 16 KB    (4 base pages)
 #   order=3  -> 32 KB
 #   order=4  -> 64 KB
@@ -18,51 +19,81 @@
 #   order=8  -> 1 MB
 #   order=9  -> 2 MB
 #
+# Order 1 (8 KB) is rejected because on configurations where 8 KB is
+# always-on it cannot be toggled via sysfs.
+#
 # Requires CONFIG_TRANSPARENT_HUGEPAGE_MTHP=y kernel.  Not all sizes
 # are present on every kernel/arch; missing sysfs files are skipped.
 #
 
 set -euo pipefail
 
-if [[ $EUID -ne 0 ]]; then
-    echo "Run as root." >&2
-    exit 1
-fi
+THP_DIR=/sys/kernel/mm/transparent_hugepage
+PAGE_SIZES=(16 32 64 128 256 512 1024 2048)
 
 set_mthp() {
-    local order=$1
+    local page_order=$1
 
-    # Sizes (in KB) that map to orders 2..9 on a 4 KB base page system.
-    local sizes=(16 32 64 128 256 512 1024 2048)
-
-    if [[ ! "${order}" =~ ^[2-9]$ ]]; then
-        echo "usage: set-mthp.sh <order 2..9>" >&2
+    if [[ ${EUID} -ne 0 ]]; then
+        echo "Run as root (try: sudo $0 ${page_order})" >&2
         return 1
     fi
 
-    local idx=$((order - 2))
-    if (( idx >= ${#sizes[@]} )); then
-        echo "order ${order} out of range" >&2
+    if [[ -z "${page_order}" || ! "${page_order}" =~ ^[0-9]$ ]]; then
+        cat >&2 <<-EOF
+		Usage: $0 <page_order>
+		  0   : disable all mTHP sizes (mTHP off)
+		  2-9 : enable only the matching size (16 KB .. 2 MB)
+		EOF
         return 1
     fi
-    local target_size=${sizes[$idx]}
 
-    # Disable everything else.
-    for size in "${sizes[@]}"; do
-        local f="/sys/kernel/mm/transparent_hugepage/hugepages-${size}kB/enabled"
-        [[ -w ${f} ]] && echo "never" > "${f}" || true
+    if [[ "${page_order}" -eq 1 ]]; then
+        echo "Invalid page order 1 (8 KB mTHP cannot be toggled here)." >&2
+        return 1
+    fi
+
+    # Disable everything first.
+    local wrote_any=0 size f
+    for size in "${PAGE_SIZES[@]}"; do
+        f="${THP_DIR}/hugepages-${size}kB/enabled"
+        if [[ -e "${f}" ]]; then
+            if ! echo "never" > "${f}"; then
+                echo "Failed to write ${f}" >&2
+                return 1
+            fi
+            wrote_any=1
+        fi
     done
 
-    # Enable just the requested size; "inherit" means "follow the
-    # top-level transparent_hugepage/enabled setting", which the
-    # bench driver flips to madvise.
-    local f="/sys/kernel/mm/transparent_hugepage/hugepages-${target_size}kB/enabled"
-    if [[ ! -w ${f} ]]; then
-        echo "${f} is not writable; CONFIG_TRANSPARENT_HUGEPAGE_MTHP missing?" >&2
+    if [[ ${wrote_any} -eq 0 ]]; then
+        echo "No mTHP enabled files found under ${THP_DIR} " \
+             "(kernel without CONFIG_TRANSPARENT_HUGEPAGE_MTHP?)." >&2
         return 1
     fi
-    echo "inherit" > "${f}"
-    echo "Enabled hugepage size: ${target_size}kB"
+
+    if [[ "${page_order}" -eq 0 ]]; then
+        echo "Disabled all mTHP sizes."
+        return 0
+    fi
+
+    local idx=$(( page_order - 2 ))
+    size=${PAGE_SIZES[$idx]}
+    local target="${THP_DIR}/hugepages-${size}kB/enabled"
+
+    if [[ ! -e "${target}" ]]; then
+        echo "Kernel does not expose ${target} " \
+             "(order ${page_order} unsupported here)." >&2
+        return 1
+    fi
+
+    # "inherit" follows the top-level transparent_hugepage/enabled
+    # setting, which the bench drivers flip to madvise.
+    if ! echo "inherit" > "${target}"; then
+        echo "Failed to enable ${target}" >&2
+        return 1
+    fi
+    echo "Enabled hugepage size: ${size}kB (order ${page_order})"
 }
 
 set_mthp "${1:-}"
